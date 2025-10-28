@@ -1,37 +1,114 @@
-// This plugin will open a window to prompt the user to enter a number, and
-// it will then create that many rectangles on the screen.
+// Show the plugin UI
+figma.showUI(__html__, { width: 400, height: 300 });
 
-// This file holds the main code for plugins. Code in this file has access to
-// the *figma document* via the figma global object.
-// You can access browser APIs in the <script> tag inside "ui.html" which has a
-// full browser environment (See https://www.figma.com/plugin-docs/how-plugins-run).
-
-// This shows the HTML page in "ui.html".
-figma.showUI(__html__);
-
-// Calls to "parent.postMessage" from within the HTML page will trigger this
-// callback. The callback will be passed the "pluginMessage" property of the
-// posted message.
-figma.ui.onmessage =  (msg: {type: string, count: number}) => {
-  // One way of distinguishing between different types of messages sent from
-  // your HTML page is to use an object with a "type" property like this.
-  if (msg.type === 'create-shapes') {
-    // This plugin creates rectangles on the screen.
-    const numberOfRectangles = msg.count;
-
-    const nodes: SceneNode[] = [];
-    for (let i = 0; i < numberOfRectangles; i++) {
-      const rect = figma.createRectangle();
-      rect.x = i * 150;
-      rect.fills = [{ type: 'SOLID', color: { r: 1, g: 0.5, b: 0 } }];
-      figma.currentPage.appendChild(rect);
-      nodes.push(rect);
+// Helper function to get nested value from object using dot notation
+function getNestedValue(obj: any, path: string): any {
+  const keys = path.split('.');
+  let current = obj;
+  
+  for (const key of keys) {
+    if (current && typeof current === 'object' && key in current) {
+      current = current[key];
+    } else {
+      return undefined;
     }
-    figma.currentPage.selection = nodes;
-    figma.viewport.scrollAndZoomIntoView(nodes);
   }
+  
+  return current;
+}
 
-  // Make sure to close the plugin when you're done. Otherwise the plugin will
-  // keep running, which shows the cancel button at the bottom of the screen.
-  figma.closePlugin();
+// Helper function to find all text nodes within a node
+function findTextNodes(node: SceneNode): TextNode[] {
+  const textNodes: TextNode[] = [];
+  
+  if (node.type === 'TEXT') {
+    textNodes.push(node);
+  }
+  
+  if ('children' in node) {
+    for (const child of node.children) {
+      textNodes.push(...findTextNodes(child));
+    }
+  }
+  
+  return textNodes;
+}
+
+// Handle messages from the UI
+figma.ui.onmessage = async (msg) => {
+  if (msg.type === 'populate-data') {
+    try {
+      const jsonData = msg.data;
+      const selection = figma.currentPage.selection;
+      
+      // Check if something is selected
+      if (selection.length === 0) {
+        figma.ui.postMessage({
+          type: 'error',
+          message: 'Please select a frame or element first.'
+        });
+        return;
+      }
+      
+      let totalUpdated = 0;
+      let totalSkipped = 0;
+      const skippedLayers: string[] = [];
+      
+      // Process each selected node
+      for (const node of selection) {
+        const textNodes = findTextNodes(node);
+        
+        // Load fonts for all text nodes first
+        const fontsToLoad = new Set<string>();
+        for (const textNode of textNodes) {
+          await figma.loadFontAsync(textNode.fontName as FontName);
+        }
+        
+        // Update text content based on layer names
+        for (const textNode of textNodes) {
+          const layerName = textNode.name;
+          const value = getNestedValue(jsonData, layerName);
+          
+          if (value !== undefined) {
+            // Convert value to string
+            let textValue = '';
+            if (typeof value === 'object') {
+              textValue = JSON.stringify(value, null, 2);
+            } else {
+              textValue = String(value);
+            }
+            
+            // Update the text content (NOT the layer name)
+            textNode.characters = textValue;
+            totalUpdated++;
+          } else {
+            totalSkipped++;
+            skippedLayers.push(layerName);
+          }
+        }
+      }
+      
+      // Send success message with stats
+      let message = `Successfully updated ${totalUpdated} text layer(s).`;
+      if (totalSkipped > 0) {
+        message += ` Skipped ${totalSkipped} layer(s) with no matching JSON field.`;
+      }
+      
+      figma.ui.postMessage({
+        type: 'success',
+        message: message,
+        skippedLayers: skippedLayers.length > 0 ? skippedLayers : null
+      });
+      
+    } catch (error: any) {
+      figma.ui.postMessage({
+        type: 'error',
+        message: `Error: ${error.message}`
+      });
+    }
+  }
+  
+  if (msg.type === 'cancel') {
+    figma.closePlugin();
+  }
 };

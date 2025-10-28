@@ -1,0 +1,13 @@
+{
+    "user": {
+      "name": "Marvelous Guy",
+      "email": "guyguy@email.com"
+    },
+    "product": {
+      "title": "BMW E30 SERIE 4",
+      "price": "$10.000,00"
+    },
+    "hero": {
+      "description": "I know you want this car!"
+    }
+  }

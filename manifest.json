@@ -1,15 +1,12 @@
 {
   "name": "json-filler",
-  "id": "1565035475437907223",
+  "id": "json-filler",
   "api": "1.0.0",
   "main": "code.js",
-  "capabilities": [],
-  "enableProposedApi": false,
-  "documentAccess": "dynamic-page",
-  "editorType": [
-    "figma"
-  ],
   "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "enableProposedApi": false,
   "networkAccess": {
     "allowedDomains": [
       "none"
