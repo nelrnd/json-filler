@@ -1,13 +1,29 @@
 {
+    "title": "Hello World!",
+    "description": "Let's see if this actually work",
+    "langages": ["HTML", "CSS", "JavaScript"],
     "user": {
-      "name": "Marvelous Guy",
-      "email": "guyguy@email.com"
+        "name": "Natacha",
+        "email": "natacha@gmail.com",
+        "job": "Web designer",
+        "tags": ["Hot", "Coffee", "Beach"],
+        "friend": {
+            "name": "Andrea",
+            "job": "Filmaker"
+        }
     },
-    "product": {
-      "title": "BMW E30 SERIE 4",
-      "price": "$10.000,00"
-    },
-    "hero": {
-      "description": "I know you want this car!"
-    }
-  }
+    "services": [
+        {
+            "title": "Tonte de gazon",
+            "desc": "Avec la tondeuse dzzzz"
+        },
+        {
+            "title": "Taille de haie",
+            "desc": "Coupe coupe haha"
+        },
+        {
+            "title": "Plantation",
+            "desc": "Rien d'illégal bien sûr!"
+        }
+    ]
+}
